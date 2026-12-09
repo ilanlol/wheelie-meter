@@ -19,7 +19,7 @@ Needs HTTPS for sensors. Push this folder to GitHub, then Render Static Site (pu
 Open the URL in Safari on the iPhone, Share > Add to Home Screen.
 
 ## Use it
-1. Mount the phone, tap Calibrate. Step 1: bike level and still. Step 2: lift the front ~25 degrees and hold.
+1. Mount the phone, tap Calibrate. Step 1: bike level and still. Step 2: tilt the bike back to 90 degrees (front straight up) and hold.
 2. Tap Start. Ride.
 
 ## Known weak spots

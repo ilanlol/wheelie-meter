@@ -184,10 +184,10 @@ $('#cal').onclick=async()=>{
   if(calStep===0){calStep=1;hint('1/2: hold the bike level and still, tap Calibrate');$('#cal').textContent='Set level'}
   else if(calStep===1){
     if(!g){hint('No sensor data yet');return}
-    tmpG0=nrm(g.slice());calStep=2;hint('2/2: lift the front about 25° and hold, tap again');$('#cal').textContent='Set lift'}
+    tmpG0=nrm(g.slice());calStep=2;hint('2/2: tilt the bike back to 90° (front straight up) and hold, tap again');$('#cal').textContent='Set lift'}
   else{
     const gn=nrm(g.slice()),d=sub(gn,mul(tmpG0,dot(gn,tmpG0))),m=Math.hypot(...d);
-    if(m<.12){hint('Lift more (about 20° or higher) and try again');return}
+    if(m<.6){hint('Tilt further, aim for 90°, and try again');return}
     S.cal={g0:tmpG0,u:nrm(d)};calStep=0;save();hint('Calibrated');$('#cal').textContent='Calibrate';setTimeout(()=>hint(''),1500)}
 };
 $('#start').onclick=async()=>{
