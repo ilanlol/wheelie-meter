@@ -11,60 +11,88 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Wheelie Meter</title>
 <style>
+:root{--bg:#07080b;--p:#12141b;--p2:#1a1d27;--ln:#222633;--tx:#eef0f5;--mu:#7d8497;--ac:#c6ff3d;--ac2:#ff5a1f;--neg:#ff4d6d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#eee;font:16px -apple-system,system-ui,sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{flex:1;overflow:auto;padding:16px}
-.tab{display:none}.tab.on{display:block}
-nav{display:flex;border-top:1px solid #222}
-nav button{flex:1;padding:14px 2px;background:none;border:0;color:#777;font-size:13px}
-nav button.on{color:#f5b301}
-.dial{width:min(80vw,300px);aspect-ratio:1;margin:8px auto;border-radius:50%;position:relative;display:grid;place-items:center;border:3px solid #333}
-.dial .in{width:76%;aspect-ratio:1;border-radius:50%;background:#000;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px -apple-system,system-ui,"Segoe UI",sans-serif;overscroll-behavior:none;font-variant-numeric:tabular-nums}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;background:radial-gradient(120% 60% at 50% 0,#171a26 0,var(--bg) 60%)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 4px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;letter-spacing:.22em}
+.logo span{width:10px;height:10px;border-radius:3px;background:var(--ac);transform:rotate(45deg);box-shadow:0 0 12px var(--ac)}
+.pill{font-size:12px;font-weight:700;letter-spacing:.08em;padding:5px 10px;border-radius:99px;background:var(--p2);border:1px solid var(--ln);color:var(--ac)}
+main{flex:1;overflow:auto;padding:10px 16px 20px}
+.tab{display:none}.tab.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+nav{display:flex;background:rgba(14,16,22,.92);backdrop-filter:blur(14px);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--mu);padding:6px 0}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.04em}
+nav button.on{color:var(--ac)}
+nav button.on svg{filter:drop-shadow(0 0 6px var(--ac))}
+.dial{width:min(82vw,330px);aspect-ratio:1;margin:8px auto 4px;border-radius:50%;padding:9px;position:relative;box-shadow:0 18px 50px #000a,0 0 0 1px #000}
+.dial .in{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1b1e29,#090a0e 70%);position:relative;display:grid;place-items:center;box-shadow:inset 0 0 40px #000,inset 0 0 0 1px #ffffff12}
 .d-stripes{background:repeating-linear-gradient(45deg,#444 0 14px,#d4a017 14px 28px,#c0392b 28px 42px)}
 .d-topo{background:repeating-radial-gradient(circle at 30% 40%,#000 0 8px,#ddd 9px 10px)}
 .d-check{background:conic-gradient(#c0392b 25%,#111 0 50%,#c0392b 0 75%,#111 0) 0 0/44px 44px}
-.d-carbon{background:repeating-linear-gradient(45deg,#111 0 4px,#262626 4px 8px),#111;border-color:#d4a017}
-.needle{position:absolute;left:50%;bottom:50%;width:3px;height:48%;background:#f5b301;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);transition:transform .08s linear}
-.big{font-size:64px;font-weight:700;position:relative;z-index:1;text-shadow:0 0 8px #000}
-.sub{color:#999;font-size:13px;position:relative;z-index:1}
-.row{display:flex;gap:10px;margin:12px 0}
-.row>*{flex:1}
-button.b{padding:14px;border-radius:12px;border:0;background:#222;color:#eee;font-size:16px}
-button.go{background:#f5b301;color:#000;font-weight:700}
-button.stop{background:#c0392b;color:#fff;font-weight:700}
-.stat{background:#111;border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:18px}.stat span{color:#888;font-size:12px}
-.hint{color:#f5b301;text-align:center;min-height:20px;font-size:14px}
-.item{background:#111;border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between}
-.item small{color:#888}
-.bar{height:8px;background:#222;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#f5b301}
+.d-carbon{background:repeating-linear-gradient(45deg,#111 0 4px,#262626 4px 8px),#111;box-shadow:0 18px 50px #000a,0 0 0 2px #d4a017}
+.arc{position:absolute;inset:0;width:100%;height:100%}
+.arc circle{fill:none;stroke-width:7;stroke-linecap:round}
+.arc .trk{stroke:#232736}
+.arc .fil{stroke:var(--ac);filter:drop-shadow(0 0 5px var(--ac));transition:stroke .15s}
+.arc .fil.neg{stroke:var(--neg);filter:drop-shadow(0 0 5px var(--neg))}
+.tk{stroke:#4a5066;stroke-width:1.2}.tk.big{stroke:#8a92aa;stroke-width:1.8}
+.tl{fill:#6c7389;font-size:8px;font-weight:600}
+.needle{position:absolute;inset:0;pointer-events:none}
+.needle i{position:absolute;left:50%;top:6.5%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.mid{text-align:center;position:relative;z-index:1;margin-top:-9%}
+.big{font-size:clamp(54px,17vw,76px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.sub{margin-top:6px;color:var(--mu);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.18em}
+.hint{color:var(--ac2);text-align:center;min-height:22px;font-size:13px;font-weight:600;margin:6px 0 2px}
+.stats,.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:11px 6px;text-align:center}
+.stat b{display:block;font-size:18px;font-weight:800}
+.stat span{white-space:nowrap;color:var(--mu);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:12px}
+button.b{padding:16px;border-radius:16px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);font-size:16px;font-weight:700;letter-spacing:.02em;transition:transform .1s}
+button.b:active{transform:scale(.97)}
+button.go{background:var(--ac);color:#0a0c00;border:0;box-shadow:0 8px 24px #c6ff3d33}
+button.stop{background:var(--neg);color:#fff;border:0;box-shadow:0 8px 24px #ff4d6d44}
+.item{background:var(--p);border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:14px;padding:13px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.item small{color:var(--mu);font-weight:500}
+.item>small{color:var(--ac);font-weight:700}
+h3{margin:22px 2px 8px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.18em}
+.bar{height:10px;background:#232736;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac));border-radius:6px;transition:width .4s}
+#lvl{font-size:28px;font-weight:800}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tr{background:#111;border-radius:10px;padding:10px;font-size:13px;opacity:.35}.tr.got{opacity:1;border:1px solid #f5b301}
-.dialpick{display:flex;gap:8px;flex-wrap:wrap}
-.dialpick button{width:64px;height:64px;border-radius:50%;border:2px solid #333}
-.dialpick button.sel{border-color:#f5b301}.dialpick button:disabled{opacity:.3}
-label{display:block;margin:10px 0;color:#aaa;font-size:14px}
-select,input[type=range]{width:100%;margin-top:6px}
-select{padding:10px;background:#222;color:#eee;border:0;border-radius:8px}
-#toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);background:#f5b301;color:#000;padding:12px;border-radius:12px;font-weight:600;transform:translateY(-150%);transition:transform .25s;z-index:9}
+.tr{background:var(--p);border:1px dashed var(--ln);border-radius:12px;padding:12px;font-size:13px;font-weight:600;color:#4f566a}
+.tr.got{border:1px solid var(--ac);color:var(--tx);background:linear-gradient(160deg,#1b2210,var(--p))}
+.dialpick{display:flex;gap:12px;flex-wrap:wrap}
+.dialpick button{width:60px;height:60px;border-radius:50%;border:3px solid var(--ln)}
+.dialpick button.sel{border-color:var(--ac);box-shadow:0 0 14px #c6ff3d55}
+.dialpick button:disabled{opacity:.25}
+label{display:block;margin:12px 0;color:var(--mu);font-size:14px}
+select,input[type=range]{width:100%;margin-top:8px}
+input[type=range]{accent-color:var(--ac)}
+input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px;vertical-align:middle;margin-right:8px}
+select{padding:12px;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:12px;font-size:15px}
+#toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);background:var(--ac);color:#0a0c00;padding:14px;border-radius:14px;font-weight:700;text-align:center;transform:translateY(-160%);transition:transform .25s;z-index:9;box-shadow:0 10px 30px #000a}
 #toast.on{transform:none}
-h3{margin:18px 0 6px;color:#aaa;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
 </style>
 </head>
 <body>
 <div id="toast"></div>
+<header><div class="logo"><span></span>WHEELIE METER</div><div class="pill" id="lvpill">LV 1</div></header>
 <main>
 <section class="tab on" id="t-ride">
-  <div class="dial" id="dial"><div class="in"><div class="needle" id="needle"></div><div><div class="big" id="ang">0°</div><div class="sub" id="state">idle</div></div></div></div>
+  <div class="dial" id="dial"><div class="in"><svg class="arc" viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 100 100)"/><circle class="fil" id="arc" cx="100" cy="100" r="88" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 100 100)"/><line x1="45.6" y1="154.4" x2="51.9" y2="148.1" class="tk big"/><line x1="25.6" y1="119.9" x2="30.5" y2="118.6" class="tk"/><line x1="25.6" y1="80.1" x2="30.5" y2="81.4" class="tk"/><line x1="45.6" y1="45.6" x2="51.9" y2="51.9" class="tk big"/><line x1="80.1" y1="25.6" x2="81.4" y2="30.5" class="tk"/><line x1="119.9" y1="25.6" x2="118.6" y2="30.5" class="tk"/><line x1="154.4" y1="45.6" x2="148.1" y2="51.9" class="tk big"/><line x1="174.4" y1="80.1" x2="169.5" y2="81.4" class="tk"/><line x1="174.4" y1="119.9" x2="169.5" y2="118.6" class="tk"/><line x1="154.4" y1="154.4" x2="148.1" y2="148.1" class="tk big"/><text x="59.0" y="144.0" class="tl" text-anchor="middle">0</text><text x="59.0" y="62.0" class="tl" text-anchor="middle">30</text><text x="141.0" y="62.0" class="tl" text-anchor="middle">60</text><text x="141.0" y="144.0" class="tl" text-anchor="middle">90</text></svg><div class="needle" id="needle"><i></i></div><div class="mid"><div class="big" id="ang">0°</div><div class="sub" id="state">idle</div></div></div></div>
   <div class="hint" id="hint"></div>
-  <div class="row">
+  <div class="stats">
     <div class="stat"><b id="spd">0</b><span id="spdu">mph</span></div>
     <div class="stat"><b id="today">0</b><span>today</span></div>
-    <div class="stat"><b id="bestA">-</b><span>best angle</span></div><div class="stat"><b id="best">-</b><span>longest</span></div>
+    <div class="stat"><b id="bestA">-</b><span>peak</span></div>
+    <div class="stat"><b id="best">-</b><span>longest</span></div>
   </div>
-  <div class="row"><button class="b" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
-  <p style="color:#666;font-size:12px;text-align:center">Mount the phone on the bars, keep the screen on. Calibrate once per mount.</p>
+  <div class="actions"><button class="b ghost" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
 </section>
 <section class="tab" id="t-wheelie"><div class="row" id="s-wheelie"></div><div id="l-wheelie"></div></section>
 <section class="tab" id="t-stoppie"><div class="row" id="s-stoppie"></div><div id="l-stoppie"></div></section>
@@ -80,7 +108,13 @@ h3{margin:18px 0 6px;color:#aaa;font-size:13px;text-transform:uppercase;letter-s
   <div class="row"><button class="b" id="exp">Export JSON</button><button class="b" id="wipe">Erase all data</button></div>
 </section>
 </main>
-<nav><button data-t="ride" class="on">Ride</button><button data-t="wheelie">Wheelies</button><button data-t="stoppie">Stoppies</button><button data-t="launch">Launches</button><button data-t="me">Profile</button></nav>
+<nav>
+<button data-t="ride" class="on"><svg viewBox="0 0 24 24"><path d="M12 4a9 9 0 1 0 9 9M12 13l5-5"/></svg><em>Ride</em></button>
+<button data-t="wheelie"><svg viewBox="0 0 24 24"><path d="M3 17h6l12-8M5 20a2 2 0 1 0 0-.1M19 20a2 2 0 1 0 0-.1"/></svg><em>Wheelies</em></button>
+<button data-t="stoppie"><svg viewBox="0 0 24 24"><path d="M3 9h6l12 8M5 6a2 2 0 1 0 0-.1M19 6a2 2 0 1 0 0-.1"/></svg><em>Stoppies</em></button>
+<button data-t="launch"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><em>Launches</em></button>
+<button data-t="me"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-.1M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><em>Profile</em></button>
+</nav>
 <script>
 const $=s=>document.querySelector(s);
 const KEY='wheeliemeter.v1';
@@ -106,7 +140,7 @@ let why='',g=null,ang=0,speed=0,running=false,sensors=false,calStep=0,tmpG0=null
 
 function onMotion(e){
   const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
-  const v=[a.x,a.y,a.z]; g=g?g.map((x,i)=>x*.75+v[i]*.25):v;
+  const v=[a.x,a.y,a.z]; g=g?g.map((x,i)=>x*.5+v[i]*.5):v;
   if(calStep===0&&S.cal){
     const gn=nrm(g);
     ang=Math.atan2(dot(gn,S.cal.u),dot(gn,S.cal.g0))*180/Math.PI;
@@ -216,10 +250,17 @@ const fmtSpd=v=>Math.round(imp()?v*2.23694:v*3.6);
 const fmtD=m=>imp()?Math.round(m*3.28084)+' ft':Math.round(m)+' m';
 const fmtMi=m=>(imp()?m/1609.344:m/1000).toFixed(1);
 
-function render(){
+function renderLive(){
   $('#ang').textContent=Math.round(ang)+'°';
-  $('#needle').style.transform=`translateX(-50%) rotate(${-Math.max(-60,Math.min(90,ang))}deg)`;
+  const A=Math.max(-90,Math.min(90,ang)),f=Math.abs(A)/90;
+  $('#arc').setAttribute('stroke-dasharray',(f*75).toFixed(1)+' 100');
+  $('#arc').classList.toggle('neg',A<0);
+  $('#needle').style.transform=`rotate(${(-135+f*270).toFixed(1)}deg)`;
   $('#state').textContent=!running?(S.cal?'stopped':'not calibrated'):trick?trick.type:why?why:(!lastTs&&!S.set.test)?'waiting for GPS':(S.set.test||speed>=1.5)?'ready':'stationary';
+}
+function render(){
+  renderLive();
+  $('#lvpill').textContent='LV '+level(S.xp);
   $('#spd').textContent=fmtSpd(speed);$('#spdu').textContent=imp()?'mph':'km/h';
   $('#today').textContent=fmtMi(S.days[dayKey()]||0)+(imp()?' mi':' km');
   const bw=S.tricks.filter(t=>t.type==='wheelie').reduce((a,t)=>Math.max(a,t.dur),0);
@@ -235,7 +276,7 @@ function renderType(type){
   const box=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
   $('#s-'+type).innerHTML=type==='launch'
     ?box(L.length,'launches')+box(mn('t30')?mn('t30')+'s':'-','best 0-30')
-    :box(L.length,'total')+box(mx('peak')?mx('peak')+'°':'-','best angle')+box(mx('dur')?mx('dur')+'s':'-','longest')+box(mx('dist')?fmtD(mx('dist')):'-','farthest');
+    :box(L.length,'total')+box(mx('peak')?mx('peak')+'°':'-','peak')+box(mx('dur')?mx('dur')+'s':'-','longest')+box(mx('dist')?fmtD(mx('dist')):'-','farthest');
   $('#l-'+type).innerHTML=L.slice().reverse().slice(0,200).map(t=>{
     const w=new Date(t.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     const main=type==='launch'?`0-30 in ${t.t30}s`:`${t.peak}° / ${t.dur}s / ${fmtD(t.dist)}`;
@@ -263,6 +304,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000)}
 function hint(m){$('#hint').textContent=m}
 render();renderMe();
+(function loop(){if(document.getElementById('t-ride').classList.contains('on'))renderLive();requestAnimationFrame(loop)})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
