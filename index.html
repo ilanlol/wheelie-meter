@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wheelie Meter">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Wheelie Meter</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#eee;font:16px -apple-system,system-ui,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{flex:1;overflow:auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+nav{display:flex;border-top:1px solid #222}
+nav button{flex:1;padding:14px;background:none;border:0;color:#777;font-size:15px}
+nav button.on{color:#f5b301}
+.dial{width:min(80vw,300px);aspect-ratio:1;margin:8px auto;border-radius:50%;position:relative;display:grid;place-items:center;border:3px solid #333}
+.dial .in{width:76%;aspect-ratio:1;border-radius:50%;background:#000;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden}
+.d-stripes{background:repeating-linear-gradient(45deg,#444 0 14px,#d4a017 14px 28px,#c0392b 28px 42px)}
+.d-topo{background:repeating-radial-gradient(circle at 30% 40%,#000 0 8px,#ddd 9px 10px)}
+.d-check{background:conic-gradient(#c0392b 25%,#111 0 50%,#c0392b 0 75%,#111 0) 0 0/44px 44px}
+.d-carbon{background:repeating-linear-gradient(45deg,#111 0 4px,#262626 4px 8px),#111;border-color:#d4a017}
+.needle{position:absolute;left:50%;bottom:50%;width:3px;height:48%;background:#f5b301;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg);transition:transform .08s linear}
+.big{font-size:64px;font-weight:700;position:relative;z-index:1;text-shadow:0 0 8px #000}
+.sub{color:#999;font-size:13px;position:relative;z-index:1}
+.row{display:flex;gap:10px;margin:12px 0}
+.row>*{flex:1}
+button.b{padding:14px;border-radius:12px;border:0;background:#222;color:#eee;font-size:16px}
+button.go{background:#f5b301;color:#000;font-weight:700}
+button.stop{background:#c0392b;color:#fff;font-weight:700}
+.stat{background:#111;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}.stat span{color:#888;font-size:12px}
+.hint{color:#f5b301;text-align:center;min-height:20px;font-size:14px}
+.item{background:#111;border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between}
+.item small{color:#888}
+.bar{height:8px;background:#222;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#f5b301}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tr{background:#111;border-radius:10px;padding:10px;font-size:13px;opacity:.35}.tr.got{opacity:1;border:1px solid #f5b301}
+.dialpick{display:flex;gap:8px;flex-wrap:wrap}
+.dialpick button{width:64px;height:64px;border-radius:50%;border:2px solid #333}
+.dialpick button.sel{border-color:#f5b301}.dialpick button:disabled{opacity:.3}
+label{display:block;margin:10px 0;color:#aaa;font-size:14px}
+select,input[type=range]{width:100%;margin-top:6px}
+select{padding:10px;background:#222;color:#eee;border:0;border-radius:8px}
+#toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);background:#f5b301;color:#000;padding:12px;border-radius:12px;font-weight:600;transform:translateY(-150%);transition:transform .25s;z-index:9}
+#toast.on{transform:none}
+h3{margin:18px 0 6px;color:#aaa;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<main>
+<section class="tab on" id="t-ride">
+  <div class="dial" id="dial"><div class="in"><div class="needle" id="needle"></div><div><div class="big" id="ang">0°</div><div class="sub" id="state">idle</div></div></div></div>
+  <div class="hint" id="hint"></div>
+  <div class="row">
+    <div class="stat"><b id="spd">0</b><span id="spdu">mph</span></div>
+    <div class="stat"><b id="today">0</b><span>today</span></div>
+    <div class="stat"><b id="best">0</b><span>best wheelie</span></div>
+  </div>
+  <div class="row"><button class="b" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
+  <p style="color:#666;font-size:12px;text-align:center">Mount the phone on the bars, keep the screen on. Calibrate once per mount.</p>
+</section>
+<section class="tab" id="t-log"><h3>Ride log</h3><div id="log"></div><div class="row"><button class="b" id="exp">Export JSON</button></div></section>
+<section class="tab" id="t-me">
+  <h3>Level</h3><div class="item"><div><b id="lvl">1</b><br><small id="xp">0 XP</small></div><div style="width:55%"><div class="bar"><i id="xpbar" style="width:0"></i></div></div></div>
+  <h3>Dial style</h3><div class="dialpick" id="dials"></div>
+  <h3>Trophies</h3><div class="grid" id="troph"></div>
+  <h3>Settings</h3>
+  <label>Units<select id="units"><option value="imperial">mph / ft</option><option value="metric">km/h / m</option></select></label>
+  <label>Wheelie start angle: <span id="thv"></span>°<input type="range" id="thr" min="8" max="40" step="1"></label>
+  <div class="row"><button class="b" id="wipe">Erase all data</button></div>
+</section>
+</main>
+<nav><button data-t="ride" class="on">Ride</button><button data-t="log">Log</button><button data-t="me">Profile</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const KEY='wheeliemeter.v1';
+const def={xp:0,tricks:[],m:0,days:{},set:{units:'imperial',thr:15,dial:'stripes'},cal:null,trophies:[]};
+let S;
+try{S=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'));S.set=Object.assign({},def.set,S.set)}catch(e){S=JSON.parse(JSON.stringify(def))}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return a.map(x=>x/l)};
+const mul=(a,k)=>a.map(x=>x*k);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+
+const DIALS=[['stripes',1],['topo',3],['check',5],['carbon',8]];
+const TROPHIES=[
+ ['First lift',s=>s.w>=1],['First stoppie',s=>s.s>=1],['Launched',s=>s.l>=1],
+ ['30 degrees',s=>s.peak>=30],['45 degrees',s=>s.peak>=45],
+ ['5 seconds up',s=>s.dur>=5],['15 seconds up',s=>s.dur>=15],
+ ['Fifty tricks',s=>s.n>=50],['100 miles',s=>s.m>=160934],['7 day streak',s=>s.streak>=7]
+];
+
+let g=null,ang=0,speed=0,running=false,sensors=false,calStep=0,tmpG0=null,trick=null,launch=null,still=0,armed=false,lastTs=0,lastPos=null,wl=null;
+
+function onMotion(e){
+  const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
+  const v=[a.x,a.y,a.z]; g=g?g.map((x,i)=>x*.75+v[i]*.25):v;
+  if(calStep===0&&S.cal){
+    const gn=nrm(g);
+    ang=Math.atan2(dot(gn,S.cal.u),dot(gn,S.cal.g0))*180/Math.PI;
+    if(running)step(performance.now());
+  }
+}
+function step(t){
+  const moving=speed>=1.5,thr=S.set.thr;
+  if(!trick){
+    if(moving&&ang>thr)trick={type:'wheelie',t0:t,peak:ang,dist:0,low:0};
+    else if(moving&&ang<-10)trick={type:'stoppie',t0:t,peak:-ang,dist:0,low:0};
+  }else{
+    const a=trick.type==='wheelie'?ang:-ang;
+    trick.peak=Math.max(trick.peak,a);
+    const end=trick.type==='wheelie'?thr*.5:4;
+    if(a<end){if(!trick.low)trick.low=t;if(t-trick.low>150)finish();}else trick.low=0;
+  }
+}
+function finish(){
+  const t=trick;trick=null;
+  const dur=((t.low||performance.now())-t.t0)/1000;
+  if(dur<0.8)return;
+  addTrick({type:t.type,dur:+dur.toFixed(1),peak:Math.round(t.peak),dist:Math.round(t.dist)});
+}
+function addTrick(r){
+  r.t=Date.now();
+  let xp=r.type==='launch'?Math.max(5,Math.round(100/r.t30)):Math.round(10+r.dur*10+r.peak+r.dist/3);
+  r.xp=xp;S.tricks.push(r);S.xp+=xp;
+  const day=dayKey();S.days[day]=S.days[day]||0;
+  const before=S.trophies.length;checkTrophies();
+  save();render();
+  toast(r.type==='launch'?`0-30 in ${r.t30}s  +${xp} XP`:`${cap(r.type)} ${r.peak}° for ${r.dur}s  +${xp} XP`);
+  if(S.trophies.length>before)setTimeout(()=>toast('Trophy: '+S.trophies[S.trophies.length-1]),2200);
+}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const dayKey=()=>new Date(Date.now()-3600e3).toDateString();
+
+function onPos(p){
+  const c=p.coords,ts=p.timestamp;let sp=c.speed;
+  if(sp==null||sp<0)sp=lastPos?hav(lastPos,c)/Math.max((ts-lastPos.ts)/1000,.1):0;
+  const dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
+  if(dt>0&&dt<10){const d=sp*dt;S.m+=d;const k=dayKey();S.days[k]=(S.days[k]||0)+d;if(trick)trick.dist+=d}
+  speed=sp;lastPos={latitude:c.latitude,longitude:c.longitude,ts};
+  doLaunch(ts,sp);
+  if(Math.random()<.2)save();
+  render();
+}
+function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b.latitude-a.latitude)*r,dn=(b.longitude-a.longitude)*r;
+  const x=Math.sin(dl/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function doLaunch(ts,sp){
+  if(sp<.5){if(!still)still=ts;launch=null;if(ts-still>=1500)armed=true;return}
+  still=0;
+  if(armed&&!launch){launch={t0:ts};armed=false}
+  if(launch){
+    const el=(ts-launch.t0)/1000;
+    if(el>40){launch=null;return}
+    if(sp>=13.41){addTrick({type:'launch',t30:+el.toFixed(1)});launch=null}
+  }
+}
+async function ensureSensors(){
+  if(sensors)return true;
+  try{
+    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+      const r=await DeviceMotionEvent.requestPermission();
+      if(r!=='granted'){hint('Motion access denied. Enable it in Safari settings.');return false}
+    }
+  }catch(e){hint('Could not get motion access');return false}
+  addEventListener('devicemotion',onMotion);
+  navigator.geolocation&&navigator.geolocation.watchPosition(onPos,()=>hint('GPS unavailable, tricks need movement'),{enableHighAccuracy:true,maximumAge:0});
+  sensors=true;return true;
+}
+$('#cal').onclick=async()=>{
+  if(!await ensureSensors())return;
+  if(calStep===0){calStep=1;hint('1/2: hold the bike level and still, tap Calibrate');$('#cal').textContent='Set level'}
+  else if(calStep===1){
+    if(!g){hint('No sensor data yet');return}
+    tmpG0=nrm(g.slice());calStep=2;hint('2/2: lift the front about 25° and hold, tap again');$('#cal').textContent='Set lift'}
+  else{
+    const gn=nrm(g.slice()),d=sub(gn,mul(tmpG0,dot(gn,tmpG0))),m=Math.hypot(...d);
+    if(m<.12){hint('Lift more (about 20° or higher) and try again');return}
+    S.cal={g0:tmpG0,u:nrm(d)};calStep=0;save();hint('Calibrated');$('#cal').textContent='Calibrate';setTimeout(()=>hint(''),1500)}
+};
+$('#start').onclick=async()=>{
+  if(running){running=false;trick=null;if(wl){wl.release();wl=null}$('#start').textContent='Start';$('#start').className='b go';render();return}
+  if(!await ensureSensors())return;
+  if(!S.cal){hint('Calibrate first');return}
+  running=true;$('#start').textContent='Stop';$('#start').className='b stop';hint('');
+  try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+  render();
+};
+document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}});
+
+function stats(){
+  const s={w:0,s:0,l:0,peak:0,dur:0,n:S.tricks.length,m:S.m,streak:0};
+  const days=new Set();
+  S.tricks.forEach(t=>{if(t.type==='wheelie')s.w++;if(t.type==='stoppie')s.s++;if(t.type==='launch')s.l++;
+    if(t.type==='wheelie'){s.peak=Math.max(s.peak,t.peak);s.dur=Math.max(s.dur,t.dur)}
+    days.add(new Date(t.t-3600e3).toDateString())});
+  for(let i=0;i<400;i++){const k=new Date(Date.now()-3600e3-i*864e5).toDateString();if(days.has(k))s.streak++;else if(i>0)break;else continue}
+  return s;
+}
+function checkTrophies(){const s=stats();TROPHIES.forEach(([n,f])=>{if(f(s)&&!S.trophies.includes(n))S.trophies.push(n)})}
+const level=xp=>1+Math.floor(Math.sqrt(xp/50));
+const imp=()=>S.set.units==='imperial';
+const fmtSpd=v=>Math.round(imp()?v*2.23694:v*3.6);
+const fmtD=m=>imp()?Math.round(m*3.28084)+' ft':Math.round(m)+' m';
+const fmtMi=m=>(imp()?m/1609.344:m/1000).toFixed(1);
+
+function render(){
+  $('#ang').textContent=Math.round(ang)+'°';
+  $('#needle').style.transform=`translateX(-50%) rotate(${-Math.max(-60,Math.min(90,ang))}deg)`;
+  $('#state').textContent=!running?(S.cal?'stopped':'not calibrated'):trick?trick.type:speed>=1.5?'riding':'ready';
+  $('#spd').textContent=fmtSpd(speed);$('#spdu').textContent=imp()?'mph':'km/h';
+  $('#today').textContent=fmtMi(S.days[dayKey()]||0)+(imp()?' mi':' km');
+  const bw=S.tricks.filter(t=>t.type==='wheelie').reduce((a,t)=>Math.max(a,t.dur),0);
+  $('#best').textContent=bw?bw+'s':'-';
+  $('#dial').className='dial d-'+S.set.dial;
+}
+function renderLog(){
+  const el=$('#log');
+  el.innerHTML=S.tricks.slice().reverse().slice(0,200).map(t=>{
+    const w=new Date(t.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    const main=t.type==='launch'?`0-30 in ${t.t30}s`:`${cap(t.type)} ${t.peak}° / ${t.dur}s / ${fmtD(t.dist)}`;
+    return `<div class="item"><div>${main}<br><small>${w}</small></div><small>+${t.xp} XP</small></div>`}).join('')||'<p style="color:#666">Nothing yet. Go ride.</p>';
+}
+function renderMe(){
+  const L=level(S.xp),lo=50*(L-1)**2,hi=50*L**2;
+  $('#lvl').textContent='Level '+L;$('#xp').textContent=S.xp+' XP';
+  $('#xpbar').style.width=Math.min(100,(S.xp-lo)/(hi-lo)*100)+'%';
+  $('#dials').innerHTML=DIALS.map(([d,need])=>`<button class="d-${d} ${S.set.dial===d?'sel':''}" data-d="${d}" ${L<need?'disabled':''} title="${d}${L<need?' (level '+need+')':''}"></button>`).join('');
+  $('#dials').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.set.dial=b.dataset.d;save();render();renderMe()});
+  $('#troph').innerHTML=TROPHIES.map(([n])=>`<div class="tr ${S.trophies.includes(n)?'got':''}">${n}</div>`).join('');
+  $('#units').value=S.set.units;$('#thr').value=S.set.thr;$('#thv').textContent=S.set.thr;
+}
+$('#units').onchange=e=>{S.set.units=e.target.value;save();render();renderLog()};
+$('#thr').oninput=e=>{S.set.thr=+e.target.value;$('#thv').textContent=S.set.thr;save()};
+$('#exp').onclick=()=>{const b=new Blob([JSON.stringify(S.tricks,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rides.json';a.click()};
+$('#wipe').onclick=()=>{if(confirm('Erase everything?')){localStorage.removeItem(KEY);location.reload()}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('#t-'+b.dataset.t).classList.add('on');
+  if(b.dataset.t==='log')renderLog();if(b.dataset.t==='me')renderMe();
+});
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000)}
+function hint(m){$('#hint').textContent=m}
+render();renderMe();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
