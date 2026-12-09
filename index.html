@@ -17,7 +17,7 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 main{flex:1;overflow:auto;padding:16px}
 .tab{display:none}.tab.on{display:block}
 nav{display:flex;border-top:1px solid #222}
-nav button{flex:1;padding:14px;background:none;border:0;color:#777;font-size:15px}
+nav button{flex:1;padding:14px 2px;background:none;border:0;color:#777;font-size:13px}
 nav button.on{color:#f5b301}
 .dial{width:min(80vw,300px);aspect-ratio:1;margin:8px auto;border-radius:50%;position:relative;display:grid;place-items:center;border:3px solid #333}
 .dial .in{width:76%;aspect-ratio:1;border-radius:50%;background:#000;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden}
@@ -34,7 +34,7 @@ button.b{padding:14px;border-radius:12px;border:0;background:#222;color:#eee;fon
 button.go{background:#f5b301;color:#000;font-weight:700}
 button.stop{background:#c0392b;color:#fff;font-weight:700}
 .stat{background:#111;border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:20px}.stat span{color:#888;font-size:12px}
+.stat b{display:block;font-size:18px}.stat span{color:#888;font-size:12px}
 .hint{color:#f5b301;text-align:center;min-height:20px;font-size:14px}
 .item{background:#111;border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between}
 .item small{color:#888}
@@ -61,12 +61,14 @@ h3{margin:18px 0 6px;color:#aaa;font-size:13px;text-transform:uppercase;letter-s
   <div class="row">
     <div class="stat"><b id="spd">0</b><span id="spdu">mph</span></div>
     <div class="stat"><b id="today">0</b><span>today</span></div>
-    <div class="stat"><b id="best">0</b><span>best wheelie</span></div>
+    <div class="stat"><b id="bestA">-</b><span>best angle</span></div><div class="stat"><b id="best">-</b><span>longest</span></div>
   </div>
   <div class="row"><button class="b" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
   <p style="color:#666;font-size:12px;text-align:center">Mount the phone on the bars, keep the screen on. Calibrate once per mount.</p>
 </section>
-<section class="tab" id="t-log"><h3>Ride log</h3><div id="log"></div><div class="row"><button class="b" id="exp">Export JSON</button></div></section>
+<section class="tab" id="t-wheelie"><div class="row" id="s-wheelie"></div><div id="l-wheelie"></div></section>
+<section class="tab" id="t-stoppie"><div class="row" id="s-stoppie"></div><div id="l-stoppie"></div></section>
+<section class="tab" id="t-launch"><div class="row" id="s-launch"></div><div id="l-launch"></div></section>
 <section class="tab" id="t-me">
   <h3>Level</h3><div class="item"><div><b id="lvl">1</b><br><small id="xp">0 XP</small></div><div style="width:55%"><div class="bar"><i id="xpbar" style="width:0"></i></div></div></div>
   <h3>Dial style</h3><div class="dialpick" id="dials"></div>
@@ -74,10 +76,11 @@ h3{margin:18px 0 6px;color:#aaa;font-size:13px;text-transform:uppercase;letter-s
   <h3>Settings</h3>
   <label>Units<select id="units"><option value="imperial">mph / ft</option><option value="metric">km/h / m</option></select></label>
   <label>Wheelie start angle: <span id="thv"></span>°<input type="range" id="thr" min="8" max="40" step="1"></label>
-  <div class="row"><button class="b" id="wipe">Erase all data</button></div>
+  <label><input type="checkbox" id="test"> Test mode: count tricks without GPS speed (for testing at a desk)</label>
+  <div class="row"><button class="b" id="exp">Export JSON</button><button class="b" id="wipe">Erase all data</button></div>
 </section>
 </main>
-<nav><button data-t="ride" class="on">Ride</button><button data-t="log">Log</button><button data-t="me">Profile</button></nav>
+<nav><button data-t="ride" class="on">Ride</button><button data-t="wheelie">Wheelies</button><button data-t="stoppie">Stoppies</button><button data-t="launch">Launches</button><button data-t="me">Profile</button></nav>
 <script>
 const $=s=>document.querySelector(s);
 const KEY='wheeliemeter.v1';
@@ -99,7 +102,7 @@ const TROPHIES=[
  ['Fifty tricks',s=>s.n>=50],['100 miles',s=>s.m>=160934],['7 day streak',s=>s.streak>=7]
 ];
 
-let g=null,ang=0,speed=0,running=false,sensors=false,calStep=0,tmpG0=null,trick=null,launch=null,still=0,armed=false,lastTs=0,lastPos=null,wl=null;
+let why='',g=null,ang=0,speed=0,running=false,sensors=false,calStep=0,tmpG0=null,trick=null,launch=null,still=0,armed=false,lastTs=0,lastPos=null,wl=null;
 
 function onMotion(e){
   const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
@@ -111,7 +114,8 @@ function onMotion(e){
   }
 }
 function step(t){
-  const moving=speed>=1.5,thr=S.set.thr;
+  const moving=S.set.test||speed>=1.5,thr=S.set.thr;
+  why=(!trick&&!moving&&(ang>thr||ang<-10))?'need speed':'';
   if(!trick){
     if(moving&&ang>thr)trick={type:'wheelie',t0:t,peak:ang,dist:0,low:0};
     else if(moving&&ang<-10)trick={type:'stoppie',t0:t,peak:-ang,dist:0,low:0};
@@ -125,7 +129,7 @@ function step(t){
 function finish(){
   const t=trick;trick=null;
   const dur=((t.low||performance.now())-t.t0)/1000;
-  if(dur<0.8)return;
+  if(dur<0.8){toast('Too short ('+dur.toFixed(1)+'s), needs 0.8s');return}
   addTrick({type:t.type,dur:+dur.toFixed(1),peak:Math.round(t.peak),dist:Math.round(t.dist)});
 }
 function addTrick(r){
@@ -215,19 +219,27 @@ const fmtMi=m=>(imp()?m/1609.344:m/1000).toFixed(1);
 function render(){
   $('#ang').textContent=Math.round(ang)+'°';
   $('#needle').style.transform=`translateX(-50%) rotate(${-Math.max(-60,Math.min(90,ang))}deg)`;
-  $('#state').textContent=!running?(S.cal?'stopped':'not calibrated'):trick?trick.type:speed>=1.5?'riding':'ready';
+  $('#state').textContent=!running?(S.cal?'stopped':'not calibrated'):trick?trick.type:why?why:(!lastTs&&!S.set.test)?'waiting for GPS':(S.set.test||speed>=1.5)?'ready':'stationary';
   $('#spd').textContent=fmtSpd(speed);$('#spdu').textContent=imp()?'mph':'km/h';
   $('#today').textContent=fmtMi(S.days[dayKey()]||0)+(imp()?' mi':' km');
   const bw=S.tricks.filter(t=>t.type==='wheelie').reduce((a,t)=>Math.max(a,t.dur),0);
   $('#best').textContent=bw?bw+'s':'-';
+  const bp=S.tricks.filter(t=>t.type==='wheelie').reduce((a,t)=>Math.max(a,t.peak),0);
+  $('#bestA').textContent=bp?bp+'°':'-';
   $('#dial').className='dial d-'+S.set.dial;
 }
-function renderLog(){
-  const el=$('#log');
-  el.innerHTML=S.tricks.slice().reverse().slice(0,200).map(t=>{
+function renderType(type){
+  const L=S.tricks.filter(t=>t.type===type);
+  const mx=k=>L.reduce((a,t)=>Math.max(a,t[k]||0),0);
+  const mn=k=>L.reduce((a,t)=>t[k]&&(!a||t[k]<a)?t[k]:a,0);
+  const box=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  $('#s-'+type).innerHTML=type==='launch'
+    ?box(L.length,'launches')+box(mn('t30')?mn('t30')+'s':'-','best 0-30')
+    :box(L.length,'total')+box(mx('peak')?mx('peak')+'°':'-','best angle')+box(mx('dur')?mx('dur')+'s':'-','longest')+box(mx('dist')?fmtD(mx('dist')):'-','farthest');
+  $('#l-'+type).innerHTML=L.slice().reverse().slice(0,200).map(t=>{
     const w=new Date(t.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    const main=t.type==='launch'?`0-30 in ${t.t30}s`:`${cap(t.type)} ${t.peak}° / ${t.dur}s / ${fmtD(t.dist)}`;
-    return `<div class="item"><div>${main}<br><small>${w}</small></div><small>+${t.xp} XP</small></div>`}).join('')||'<p style="color:#666">Nothing yet. Go ride.</p>';
+    const main=type==='launch'?`0-30 in ${t.t30}s`:`${t.peak}° / ${t.dur}s / ${fmtD(t.dist)}`;
+    return `<div class="item"><div>${main}<br><small>${w}</small></div><small>+${t.xp} XP</small></div>`}).join('')||'<p style="color:#666">Nothing yet.</p>';
 }
 function renderMe(){
   const L=level(S.xp),lo=50*(L-1)**2,hi=50*L**2;
@@ -236,16 +248,17 @@ function renderMe(){
   $('#dials').innerHTML=DIALS.map(([d,need])=>`<button class="d-${d} ${S.set.dial===d?'sel':''}" data-d="${d}" ${L<need?'disabled':''} title="${d}${L<need?' (level '+need+')':''}"></button>`).join('');
   $('#dials').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.set.dial=b.dataset.d;save();render();renderMe()});
   $('#troph').innerHTML=TROPHIES.map(([n])=>`<div class="tr ${S.trophies.includes(n)?'got':''}">${n}</div>`).join('');
-  $('#units').value=S.set.units;$('#thr').value=S.set.thr;$('#thv').textContent=S.set.thr;
+  $('#test').checked=!!S.set.test;$('#units').value=S.set.units;$('#thr').value=S.set.thr;$('#thv').textContent=S.set.thr;
 }
-$('#units').onchange=e=>{S.set.units=e.target.value;save();render();renderLog()};
+$('#units').onchange=e=>{S.set.units=e.target.value;save();render()};
+$('#test').onchange=e=>{S.set.test=e.target.checked;save()};
 $('#thr').oninput=e=>{S.set.thr=+e.target.value;$('#thv').textContent=S.set.thr;save()};
 $('#exp').onclick=()=>{const b=new Blob([JSON.stringify(S.tricks,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rides.json';a.click()};
 $('#wipe').onclick=()=>{if(confirm('Erase everything?')){localStorage.removeItem(KEY);location.reload()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));
   b.classList.add('on');$('#t-'+b.dataset.t).classList.add('on');
-  if(b.dataset.t==='log')renderLog();if(b.dataset.t==='me')renderMe();
+  if(['wheelie','stoppie','launch'].includes(b.dataset.t))renderType(b.dataset.t);if(b.dataset.t==='me')renderMe();
 });
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000)}
 function hint(m){$('#hint').textContent=m}
