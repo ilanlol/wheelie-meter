@@ -19,12 +19,14 @@ Needs HTTPS for sensors. Push this folder to GitHub, then Render Static Site (pu
 Open the URL in Safari on the iPhone, Share > Add to Home Screen.
 
 ## Use it
-1. Mount the phone, tap Calibrate. Step 1: bike level and still. Step 2: tilt the bike back to 90 degrees (front straight up) and hold.
-2. Tap Start. Ride.
+1. Mount the phone, tap Calibrate. It captures on its own once the phone sits still for ~1.2s, so don't touch the phone after tapping.
+   Step 1: bike level, hands off. Step 2: tilt the bike back (25 degrees minimum, more is better) and hold. The hint shows the live tilt.
+2. Re-zero re-captures level in one tap and keeps the tilt axis. Use it whenever the zero looks off or the phone shifts in the mount.
+3. Tap Start. Ride.
 
 ## Known weak spots
 - Angle comes from the gravity vector, so hard acceleration and braking skew it. A real fix is sensor fusion with the gyro (complementary filter). Next thing to improve.
-- Re-calibrate if you move the phone.
+- Re-zero if you move the phone. Full calibration is only needed when the mount direction changes.
 - Thresholds (15 degree wheelie start, 0.8s minimum) are guesses, tune on the bike.
 
 ## Going native later

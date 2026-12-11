@@ -51,7 +51,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px var(--ac))}
 .stat{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:11px 6px;text-align:center}
 .stat b{display:block;font-size:18px;font-weight:800}
 .stat span{white-space:nowrap;color:var(--mu);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
-.actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;margin-top:12px}
+.actions .ghost{font-size:14px;padding:15px 4px}
 button.b{padding:16px;border-radius:16px;border:1px solid var(--ln);background:var(--p2);color:var(--tx);font-size:16px;font-weight:700;letter-spacing:.02em;transition:transform .1s}
 button.b:active{transform:scale(.97)}
 button.go{background:var(--ac);color:#0a0c00;border:0;box-shadow:0 8px 24px #c6ff3d33}
@@ -92,7 +93,7 @@ select{padding:12px;background:var(--p2);color:var(--tx);border:1px solid var(--
     <div class="stat"><b id="bestA">-</b><span>peak</span></div>
     <div class="stat"><b id="best">-</b><span>longest</span></div>
   </div>
-  <div class="actions"><button class="b ghost" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
+  <div class="actions"><button class="b ghost" id="zero">Re-zero</button><button class="b ghost" id="cal">Calibrate</button><button class="b go" id="start">Start</button></div>
 </section>
 <section class="tab" id="t-wheelie"><div class="row" id="s-wheelie"></div><div id="l-wheelie"></div></section>
 <section class="tab" id="t-stoppie"><div class="row" id="s-stoppie"></div><div id="l-stoppie"></div></section>
@@ -140,12 +141,22 @@ let why='',ang=0,speed=0,running=false,sensors=false,calStep=0,tmpG0=null,trick=
 
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const wrap=d=>{while(d>180)d-=360;while(d<-180)d+=360;return d};
-let theta=0,lastMT=0,fused=false,gK=1,gsxy=0,gsxx=0,lastAcc=0,buf=[];
+let calLive=0,calStill=false,stillSince=0,theta=0,lastMT=0,fused=false,gK=1,gsxy=0,gsxx=0,lastAcc=0,buf=[];
 const mean=()=>{const n=buf.length||1;return buf.reduce((s,v)=>[s[0]+v[0],s[1]+v[1],s[2]+v[2]],[0,0,0]).map(x=>x/n)};
 function onMotion(e){
   const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
   const v=[a.x,a.y,a.z];
   buf.push(v);if(buf.length>45)buf.shift();
+  if(calStep){
+    const m=mean(),md=Math.hypot(...m);let mx=0;
+    for(const b of buf){const e=Math.hypot(b[0]-m[0],b[1]-m[1],b[2]-m[2]);if(e>mx)mx=e}
+    calStill=buf.length>=40&&mx<.35&&Math.abs(md-9.81)<.5;
+    if(calStep===2&&tmpG0){const q=nrm(m),d=sub(q,mul(tmpG0,dot(q,tmpG0)));calLive=Math.atan2(Math.hypot(...d),dot(q,tmpG0))*180/Math.PI}
+    const ok=calStill&&(calStep!==2||calLive>=25);
+    const now2=performance.now();
+    stillSince=ok?(stillSince||now2):0;
+    if(stillSince&&now2-stillSince>1200)capture();
+  }
   if(calStep!==0||!S.cal)return;
   if(!S.cal.a)S.cal.a=nrm(cross(S.cal.g0,S.cal.u));
   const now=performance.now(),dt=lastMT?Math.min((now-lastMT)/1000,.1):0;lastMT=now;
@@ -223,6 +234,22 @@ function doLaunch(ts,sp){
     if(sp>=13.41){addTrick({type:'launch',t30:+el.toFixed(1)});launch=null}
   }
 }
+function capture(){
+  const m=mean();stillSince=0;
+  if(calStep===1){tmpG0=nrm(m);calStep=2;toast('Level set. Now tilt back.');return}
+  if(calStep===2){
+    const q=nrm(m),d=sub(q,mul(tmpG0,dot(q,tmpG0)));
+    if(Math.hypot(...d)<.42)return;
+    setCal(tmpG0,nrm(d));return;
+  }
+  const g0=nrm(m),u0=S.cal.u,d=sub(u0,mul(g0,dot(u0,g0)));
+  setCal(g0,Math.hypot(...d)>.3?nrm(d):u0);
+}
+function setCal(g0,u){
+  S.cal={g0:g0,u:u};S.cal.a=nrm(cross(g0,u));
+  fused=false;gsxy=gsxx=0;gK=1;theta=0;calStep=0;stillSince=0;save();
+  $('#cal').textContent='Calibrate';toast('Calibrated');hint('');render();
+}
 async function ensureSensors(){
   if(sensors)return true;
   try{
@@ -236,15 +263,15 @@ async function ensureSensors(){
   sensors=true;return true;
 }
 $('#cal').onclick=async()=>{
+  if(calStep){calStep=0;stillSince=0;$('#cal').textContent='Calibrate';hint('');return}
   if(!await ensureSensors())return;
-  if(calStep===0){calStep=1;hint('1/2: hold the bike level and still, tap Calibrate');$('#cal').textContent='Set level'}
-  else if(calStep===1){
-    if(buf.length<10){hint('No sensor data yet');return}
-    tmpG0=nrm(mean());calStep=2;hint('2/2: tilt the bike back to 90° (front straight up) and hold, tap again');$('#cal').textContent='Set lift'}
-  else{
-    const gn=nrm(mean()),d=sub(gn,mul(tmpG0,dot(gn,tmpG0))),m=Math.hypot(...d);
-    if(m<.6){hint('Tilt further, aim for 90°, and try again');return}
-    S.cal={g0:tmpG0,u:nrm(d)};S.cal.a=nrm(cross(S.cal.g0,S.cal.u));fused=false;gsxy=gsxx=0;gK=1;calStep=0;save();hint('Calibrated');$('#cal').textContent='Calibrate';setTimeout(()=>hint(''),1500)}
+  calStep=1;stillSince=0;$('#cal').textContent='Cancel';
+};
+$('#zero').onclick=async()=>{
+  if(calStep){calStep=0;stillSince=0;$('#cal').textContent='Calibrate';hint('');return}
+  if(!S.cal){hint('Run a full calibration first');return}
+  if(!await ensureSensors())return;
+  calStep=3;stillSince=0;$('#cal').textContent='Cancel';
 };
 $('#start').onclick=async()=>{
   if(running){running=false;trick=null;if(wl){wl.release();wl=null}$('#start').textContent='Start';$('#start').className='b go';render();return}
@@ -273,6 +300,11 @@ const fmtD=m=>imp()?Math.round(m*3.28084)+' ft':Math.round(m)+' m';
 const fmtMi=m=>(imp()?m/1609.344:m/1000).toFixed(1);
 
 function renderLive(){
+  if(calStep){
+    const h=calStep===2?'Step 2 of 2: tilt back and hold  '+Math.round(calLive)+'°':(calStep===3?'Re-zero: hold the bike level':'Step 1 of 2: hold the bike level');
+    const tail=stillSince?'  capturing '+Math.min(100,Math.round((performance.now()-stillSince)/12))+'%':(calStep===2&&calStill&&calLive<25?'  tilt further (25° min)':'  hold still');
+    hint(h+tail);
+  }
   $('#ang').textContent=Math.round(ang)+'°';
   const A=Math.max(-90,Math.min(90,ang)),f=Math.abs(A)/90;
   $('#arc').setAttribute('stroke-dasharray',(f*75).toFixed(1)+' 100');
